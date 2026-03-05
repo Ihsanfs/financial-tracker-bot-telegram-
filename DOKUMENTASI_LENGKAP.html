@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Tracker - Dokumentasi Aplikasi Lengkap</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 40px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        /* Cover Page */
+        .cover-page {
+            text-align: center;
+            padding: 60px 0;
+            border-bottom: 3px solid #1a5490;
+            margin-bottom: 60px;
+        }
+
+        .cover-page h1 {
+            font-size: 48px;
+            color: #1a5490;
+            margin-bottom: 10px;
+        }
+
+        .cover-page .subtitle {
+            font-size: 32px;
+            color: #2c7ab8;
+            margin-bottom: 40px;
+        }
+
+        .cover-page .info {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        /* Table of Contents */
+        .toc {
+            background-color: #f0f7ff;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 40px;
+        }
+
+        .toc h2 {
+            color: #1a5490;
+            margin-bottom: 20px;
+        }
+
+        .toc ol {
+            margin-left: 20px;
+            font-size: 14px;
+        }
+
+        .toc li {
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .toc a {
+            color: #2c7ab8;
+            text-decoration: none;
+        }
+
+        .toc a:hover {
+            text-decoration: underline;
+        }
+
+        /* Main Content */
+        h2 {
+            color: #1a5490;
+            margin-top: 50px;
+            margin-bottom: 20px;
+            font-size: 28px;
+            border-bottom: 3px solid #2c7ab8;
+            padding-bottom: 10px;
+        }
+
+        h3 {
+            color: #2c7ab8;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+
+        h4 {
+            color: #3d8ec9;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        p {
+            margin-bottom: 15px;
+            text-align: justify;
+            line-height: 1.8;
+        }
+
+        .highlight {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+
+        .info-box {
+            background-color: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+
+        .success-box {
+            background-color: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+
+        .feature-list {
+            list-style-position: inside;
+            margin-left: 0;
+        }
+
+        .feature-list li {
+            margin-bottom: 12px;
+            margin-left: 20px;
+        }
+
+        .feature-list li:before {
+            content: "✓ ";
+            color: #4caf50;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background-color: #fff;
+        }
+
+        table th {
+            background-color: #d9e8f5;
+            color: #1a5490;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+            border: 1px solid #bbb;
+        }
+
+        table td {
+            padding: 12px;
+            border: 1px solid #ddd;
+        }
+
+        table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        table tr:hover {
+            background-color: #f0f7ff;
+        }
+
+        /* Code blocks */
+        pre {
+            background-color: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 20px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        code {
+            background-color: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        pre code {
+            background-color: transparent;
+            padding: 0;
+        }
+
+        /* Diagram */
+        .diagram {
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+            white-space: pre;
+            line-height: 1.8;
+        }
+
+        /* Step List */
+        .steps {
+            counter-reset: step-counter;
+            list-style: none;
+            margin-left: 0;
+        }
+
+        .steps li {
+            counter-increment: step-counter;
+            margin-bottom: 15px;
+            margin-left: 50px;
+            position: relative;
+            padding-left: 20px;
+        }
+
+        .steps li:before {
+            content: counter(step-counter);
+            position: absolute;
+            left: -50px;
+            top: 0;
+            width: 30px;
+            height: 30px;
+            background-color: #2c7ab8;
+            color: white;
+            text-align: center;
+            line-height: 30px;
+            border-radius: 50%;
+            font-weight: bold;
+        }
+
+        /* Checklist */
+        .checklist {
+            list-style: none;
+            margin-left: 0;
+        }
+
+        .checklist li {
+            margin-bottom: 10px;
+            margin-left: 30px;
+            position: relative;
+        }
+
+        .checklist li:before {
+            content: "□ ";
+            position: absolute;
+            left: -25px;
+            color: #2c7ab8;
+            font-weight: bold;
+        }
+
+        /* Navigation */
+        .page-break {
+            page-break-after: always;
+            margin: 40px 0;
+            border-top: 2px solid #ddd;
+            padding-top: 20px;
+        }
+
+        .back-to-top {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 10px 15px;
+            background-color: #2c7ab8;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .back-to-top:hover {
+            background-color: #1a5490;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background-color: white;
+            }
+            .container {
+                box-shadow: none;
+                padding: 0;
+            }
+            .page-break {
+                page-break-after: always;
+            }
+            a {
+                color: #2c7ab8;
+                text-decoration: underline;
+            }
+            .back-to-top {
+                display: none;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            h2 {
+                font-size: 22px;
+            }
+            h3 {
+                font-size: 18px;
+            }
+            table {
+                font-size: 13px;
+            }
+            table th, table td {
+                padding: 8px;
+            }
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            margin-right: 5px;
+            background-color: #e3f2fd;
+            color: #1976d2;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .warning-badge {
+            background-color: #fff3e0;
+            color: #f57c00;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- COVER PAGE -->
+        <div class="cover-page">
+            <h1>📊 Financial Tracker</h1>
+            <div class="subtitle">Telegram Bot</div>
+            <div class="info">Dokumentasi Aplikasi Lengkap</div>
+            <div class="info">Tanggal: <strong id="current-date"></strong></div>
+        </div>
+
+        <!-- TABLE OF CONTENTS -->
+        <div class="toc">
+            <h2>📑 Daftar Isi</h2>
+            <ol>
+                <li><a href="#overview">Overview Aplikasi</a></li>
+                <li><a href="#features">Fitur-Fitur Utama</a></li>
+                <li><a href="#usage">Cara Penggunaan Bot</a></li>
+                <li><a href="#database">Struktur Database</a></li>
+                <li><a href="#flow">Flow Aplikasi</a></li>
+                <li><a href="#setup">Setup & Deployment</a></li>
+                <li><a href="#troubleshooting">Guide Troubleshooting</a></li>
+                <li><a href="#security">Keamanan & Best Practices</a></li>
+            </ol>
+        </div>
+
+        <!-- SECTION 1: OVERVIEW -->
+        <div class="page-break"></div>
+        <h2 id="overview">1. Overview Aplikasi</h2>
+
+        <p>
+            <strong>Financial Tracker</strong> adalah aplikasi Telegram Bot yang dirancang untuk memudahkan pengguna
+            dalam mencatat dan melacak arus keuangan mereka secara real-time. Dengan antarmuka yang user-friendly
+            melalui Telegram, aplikasi ini memungkinkan pengguna untuk mengelola keuangan pribadi mereka dengan mudah.
+        </p>
+
+        <h3>Kemampuan Utama Aplikasi:</h3>
+        <ul class="feature-list">
+            <li>Mencatat pemasukan (income) dengan berbagai kategori</li>
+            <li>Mencatat pengeluaran (expense) dengan kategori terperinci</li>
+            <li>Melihat laporan keuangan dalam berbagai periode (harian, mingguan, bulanan)</li>
+            <li>Melacak riwayat transaksi lengkap</li>
+            <li>Mengelola data transaksi (view, edit, delete)</li>
+            <li>Menerima notifikasi dan alert untuk setiap aksi</li>
+        </ul>
+
+        <h3>Stack Teknologi:</h3>
+        <table>
+            <tr>
+                <th>Komponen</th>
+                <th>Teknologi</th>
+            </tr>
+            <tr>
+                <td><strong>Backend Framework</strong></td>
+                <td>Laravel 11 (PHP Framework)</td>
+            </tr>
+            <tr>
+                <td><strong>Database</strong></td>
+                <td>MySQL</td>
+            </tr>
+            <tr>
+                <td><strong>Bot Platform</strong></td>
+                <td>Telegram Bot API</td>
+            </tr>
+            <tr>
+                <td><strong>Integration</strong></td>
+                <td>Webhook dengan ngrok untuk development</td>
+            </tr>
+            <tr>
+                <td><strong>ORM</strong></td>
+                <td>Eloquent (Laravel)</td>
+            </tr>
+        </table>
+
+        <div class="info-box">
+            <strong>💡 Catatan:</strong> Aplikasi menggunakan webhook untuk berkomunikasi dengan Telegram Bot API.
+            Setiap pesan yang dikirim user akan diterima melalui webhook endpoint.
+        </div>
+
+        <!-- SECTION 2: FEATURES -->
+        <div class="page-break"></div>
+        <h2 id="features">2. Fitur-Fitur Utama</h2>
+
+        <h3>2.1 💰 Pencatatan Pemasukan</h3>
+        <p>
+            Fitur ini memungkinkan pengguna untuk mencatat pemasukan dengan mudah melalui bot Telegram.
+            Pengguna dapat memilih kategori pemasukan dari menu inline buttons yang tersedia, kemudian
+            memasukkan jumlah pemasukan. Bot akan memberikan konfirmasi dan alert sukses ketika pemasukan
+            berhasil tercatat.
+        </p>
+
+        <h4>Kategori Pemasukan Tersedia:</h4>
+        <ul class="feature-list">
+            <li>💼 Gaji</li>
+            <li>🎁 Bonus</li>
+            <li>💻 Freelance</li>
+            <li>📈 Investasi</li>
+            <li>🎉 Hadiah</li>
+        </ul>
+
+        <h3>2.2 💸 Pencatatan Pengeluaran</h3>
+        <p>
+            Fitur pengeluaran membantu pengguna melacak semua pengeluaran mereka dengan kategori yang lengkap.
+            Setiap pengeluaran yang dicatat akan disimpan dengan timestamp otomatis untuk audit trail.
+        </p>
+
+        <h4>Kategori Pengeluaran Tersedia:</h4>
+        <ul class="feature-list">
+            <li>🍔 Makanan & Minuman</li>
+            <li>🚗 Transportasi</li>
+            <li>🏠 Tempat Tinggal</li>
+            <li>👕 Fashion & Kecantikan</li>
+            <li>🎬 Hiburan</li>
+            <li>💊 Kesehatan</li>
+            <li>📚 Pendidikan</li>
+            <li>🛒 Belanja</li>
+            <li>💳 Tagihan & Bayaran</li>
+            <li>🎁 Hadiah</li>
+        </ul>
+
+        <h3>2.3 📊 Laporan Keuangan</h3>
+        <p>
+            Aplikasi dapat menghasilkan laporan keuangan komprehensif dalam berbagai periode waktu.
+            Laporan mencakup total pemasukan, pengeluaran, saldo bersih, dan rincian per kategori yang
+            memudahkan pengguna untuk menganalisis pola pengeluaran mereka.
+        </p>
+
+        <div class="success-box">
+            <strong>✓ Periode Laporan:</strong> Hari Ini, Minggu Ini, Bulan Ini
+        </div>
+
+        <h3>2.4 📋 Riwayat Transaksi</h3>
+        <p>
+            Pengguna dapat melihat semua transaksi yang telah dicatat sebelumnya dengan detail lengkap
+            termasuk tanggal, kategori, jumlah, dan jenis transaksi. Riwayat dapat diurutkan dan difilter
+            untuk memudahkan pencarian.
+        </p>
+
+        <h3>2.5 ⚙️ Manajemen Data</h3>
+        <p>
+            Menu manajemen data memberikan kontrol penuh kepada pengguna untuk mengelola transaksi mereka:
+        </p>
+        <ul class="feature-list">
+            <li>🔍 Cari transaksi berdasarkan kriteria</li>
+            <li>✏️ Edit transaksi yang sudah tercatat</li>
+            <li>🗑️ Hapus transaksi individual atau bulk</li>
+            <li>📊 Mengelola kategori custom</li>
+        </ul>
+
+        <h3>2.6 🎮 Inline Keyboard Menu</h3>
+        <p>
+            Semua menu dilengkapi dengan inline buttons untuk pengalaman pengguna yang lebih intuitif.
+            Pengguna tidak perlu mengetik perintah, cukup klik button yang tersedia untuk navigasi lebih cepat.
+        </p>
+
+        <h3>2.7 🔔 Alert & Notifikasi System</h3>
+        <p>
+            Bot memberikan feedback yang jelas untuk setiap aksi yang dilakukan user:
+        </p>
+        <table>
+            <tr>
+                <th>Icon</th>
+                <th>Tipe Alert</th>
+                <th>Deskripsi</th>
+            </tr>
+            <tr>
+                <td>✅</td>
+                <td>Success Alert</td>
+                <td>Konfirmasi aksi berhasil dengan detail</td>
+            </tr>
+            <tr>
+                <td>❌</td>
+                <td>Error Alert</td>
+                <td>Notifikasi kegagalan dengan detail error</td>
+            </tr>
+            <tr>
+                <td>⚠️</td>
+                <td>Warning Alert</td>
+                <td>Peringatan validasi input dan batasan</td>
+            </tr>
+            <tr>
+                <td>ℹ️</td>
+                <td>Info Alert</td>
+                <td>Informasi tambahan atau status</td>
+            </tr>
+        </table>
+
+        <!-- SECTION 3: USAGE -->
+        <div class="page-break"></div>
+        <h2 id="usage">3. Cara Penggunaan Bot</h2>
+
+        <h3>3.1 Memulai Bot</h3>
+        <ol class="steps">
+            <li>Buka Telegram dan cari bot Financial Tracker</li>
+            <li>Klik tombol START atau ketik <code>/start</code></li>
+            <li>Bot akan menampilkan menu utama dengan berbagai opsi</li>
+        </ol>
+
+        <h3>3.2 Menambah Pemasukan</h3>
+        <ol class="steps">
+            <li>Klik button <code>💰 Tambah Pemasukan</code> atau ketik <code>/income</code></li>
+            <li>Pilih kategori pemasukan dari menu yang ditampilkan</li>
+            <li>Masukkan jumlah pemasukan (angka saja, contoh: 5000000)</li>
+            <li>Tekan Enter atau kirim pesan</li>
+            <li>Bot akan menampilkan konfirmasi dan alert sukses</li>
+            <li>Pilih aksi selanjutnya dari quick action menu</li>
+        </ol>
+
+        <h3>3.3 Menambah Pengeluaran</h3>
+        <ol class="steps">
+            <li>Klik button <code>💸 Tambah Pengeluaran</code> atau ketik <code>/expense</code></li>
+            <li>Pilih kategori pengeluaran dari menu</li>
+            <li>Masukkan jumlah pengeluaran</li>
+            <li>Tekan Enter</li>
+            <li>Tunggu konfirmasi dari bot</li>
+            <li>Pilih aksi selanjutnya dari quick action menu</li>
+        </ol>
+
+        <h3>3.4 Melihat Laporan Keuangan</h3>
+        <ol class="steps">
+            <li>Klik button <code>📊 Laporan</code> atau ketik <code>/report</code></li>
+            <li>Pilih periode: <code>Hari Ini</code>, <code>Minggu Ini</code>, atau <code>Bulan Ini</code></li>
+            <li>Bot akan menampilkan laporan dengan format:
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <li>💰 Total Pemasukan</li>
+                    <li>💸 Total Pengeluaran</li>
+                    <li>📈 Saldo Bersih</li>
+                    <li>📊 Rincian per Kategori</li>
+                </ul>
+            </li>
+        </ol>
+
+        <h3>3.5 Melihat Riwayat Transaksi</h3>
+        <p>
+            Klik button <code>📋 Riwayat</code> atau ketik <code>/history</code> untuk melihat daftar lengkap
+            semua transaksi yang telah dicatat sebelumnya dengan detail lengkap.
+        </p>
+
+        <h3>3.6 Mengelola Data</h3>
+        <p>
+            Akses menu manajemen dengan ketik <code>/manage</code> untuk mendapatkan opsi lengkap pengelolaan data
+            termasuk view, search, edit, dan delete transaksi.
+        </p>
+
+        <h3>3.7 Perintah Bantuan</h3>
+        <p>
+            Ketik <code>/help</code> untuk melihat daftar semua perintah yang tersedia dan penjelasan singkatnya.
+        </p>
+
+        <h3>Daftar Perintah Bot:</h3>
+        <table>
+            <tr>
+                <th>Perintah</th>
+                <th>Deskripsi</th>
+            </tr>
+            <tr>
+                <td><code>/start</code></td>
+                <td>🏠 Menu utama</td>
+            </tr>
+            <tr>
+                <td><code>/income</code></td>
+                <td>💰 Tambah pemasukan</td>
+            </tr>
+            <tr>
+                <td><code>/expense</code></td>
+                <td>💸 Tambah pengeluaran</td>
+            </tr>
+            <tr>
+                <td><code>/report</code></td>
+                <td>📊 Lihat laporan</td>
+            </tr>
+            <tr>
+                <td><code>/history</code></td>
+                <td>📋 Riwayat transaksi</td>
+            </tr>
+            <tr>
+                <td><code>/manage</code></td>
+                <td>⚙️ Menu manajemen</td>
+            </tr>
+            <tr>
+                <td><code>/help</code></td>
+                <td>❓ Bantuan & panduan</td>
+            </tr>
+        </table>
+
+        <!-- SECTION 4: DATABASE -->
+        <div class="page-break"></div>
+        <h2 id="database">4. Struktur Database</h2>
+
+        <p>
+            Aplikasi menggunakan 4 tabel utama untuk menyimpan semua data. Berikut adalah penjelasan detail
+            struktur database:
+        </p>
+
+        <h3>4.1 Tabel telegram_users</h3>
+        <p>Menyimpan informasi setiap user yang terhubung dengan bot Telegram.</p>
+
+        <table>
+            <tr>
+                <th>Kolom</th>
+                <th>Tipe</th>
+                <th>Deskripsi</th>
+            </tr>
+            <tr>
+                <td>id</td>
+                <td>Integer</td>
+                <td>Primary Key</td>
+            </tr>
+            <tr>
+                <td>telegram_id</td>
+                <td>Long Integer</td>
+                <td>Unique Telegram ID</td>
+            </tr>
+            <tr>
+                <td>first_name</td>
+                <td>String</td>
+                <td>Nama depan user</td>
+            </tr>
+            <tr>
+                <td>last_name</td>
+                <td>String</td>
+                <td>Nama belakang user</td>
+            </tr>
+            <tr>
+                <td>username</td>
+                <td>String</td>
+                <td>Username Telegram</td>
+            </tr>
+            <tr>
+                <td>phone_number</td>
+                <td>String</td>
+                <td>Nomor telepon</td>
+            </tr>
+            <tr>
+                <td>currency</td>
+                <td>String</td>
+                <td>Mata uang (default: IDR)</td>
+            </tr>
+            <tr>
+                <td>state</td>
+                <td>JSON</td>
+                <td>State management untuk multi-step flow</td>
+            </tr>
+            <tr>
+                <td>is_active</td>
+                <td>Boolean</td>
+                <td>Status user aktif</td>
+            </tr>
+            <tr>
+                <td>has_full_access</td>
+                <td>Boolean</td>
+                <td>Akses penuh ke fitur</td>
+            </tr>
+            <tr>
+                <td>view_mode</td>
+                <td>String</td>
+                <td>Mode tampilan data</td>
+            </tr>
+            <tr>
+                <td>created_at</td>
+                <td>Timestamp</td>
+                <td>Waktu pembuatan</td>
+            </tr>
+            <tr>
+                <td>updated_at</td>
+                <td>Timestamp</td>
+                <td>Waktu update terakhir</td>
+            </tr>
+        </table>
+
+        <h3>4.2 Tabel transactions</h3>
+        <p>Menyimpan setiap transaksi (pemasukan dan pengeluaran) dari setiap user.</p>
+
+        <table>
+            <tr>
+                <th>Kolom</th>
+                <th>Tipe</th>
+                <th>Deskripsi</th>
+            </tr>
+            <tr>
+                <td>id</td>
+                <td>Integer</td>
+                <td>Primary Key</td>
+            </tr>
+            <tr>
+                <td>telegram_user_id</td>
+                <td>Integer</td>
+                <td>Foreign Key ke telegram_users</td>
+            </tr>
+            <tr>
+                <td>category_id</td>
+                <td>Integer</td>
+                <td>Foreign Key ke categories</td>
+            </tr>
+            <tr>
+                <td>type</td>
+                <td>Enum</td>
+                <td>income atau expense</td>
+            </tr>
+            <tr>
+                <td>amount</td>
+                <td>Decimal(15,2)</td>
+                <td>Jumlah transaksi</td>
+            </tr>
+            <tr>
+                <td>description</td>
+                <td>Text</td>
+                <td>Deskripsi optional</td>
+            </tr>
+            <tr>
+                <td>photo_path</td>
+                <td>String</td>
+                <td>Path foto (optional)</td>
+            </tr>
+            <tr>
+                <td>transaction_date</td>
+                <td>Date</td>
+                <td>Tanggal transaksi</td>
+            </tr>
+            <tr>
+                <td>created_at</td>
+                <td>Timestamp</td>
+                <td>Timestamp pembuatan</td>
+            </tr>
+            <tr>
+                <td>updated_at</td>
+                <td>Timestamp</td>
+                <td>Timestamp update</td>
+            </tr>
+        </table>
+
+        <h3>4.3 Tabel categories</h3>
+        <p>Menyimpan kategori untuk pemasukan dan pengeluaran yang bisa di-customize per user.</p>
+
+        <table>
+            <tr>
+                <th>Kolom</th>
+                <th>Tipe</th>
+                <th>Deskripsi</th>
+            </tr>
+            <tr>
+                <td>id</td>
+                <td>Integer</td>
+                <td>Primary Key</td>
+            </tr>
+            <tr>
+                <td>telegram_user_id</td>
+                <td>Integer</td>
+                <td>Foreign Key (custom per user)</td>
+            </tr>
+            <tr>
+                <td>name</td>
+                <td>String</td>
+                <td>Nama kategori</td>
+            </tr>
+            <tr>
+                <td>type</td>
+                <td>Enum</td>
+                <td>income atau expense</td>
+            </tr>
+            <tr>
+                <td>icon</td>
+                <td>String</td>
+                <td>Emoji/icon untuk display</td>
+            </tr>
+            <tr>
+                <td>created_at</td>
+                <td>Timestamp</td>
+                <td>Waktu pembuatan</td>
+            </tr>
+            <tr>
+                <td>updated_at</td>
+                <td>Timestamp</td>
+                <td>Waktu update</td>
+            </tr>
+        </table>
+
+        <h3>4.4 Tabel reports</h3>
+        <p>Menyimpan laporan keuangan yang telah dibuat untuk audit trail dan tracking historis.</p>
+
+        <table>
+            <tr>
+                <th>Kolom</th>
+                <th>Tipe</th>
+                <th>Deskripsi</th>
+            </tr>
+            <tr>
+                <td>id</td>
+                <td>Integer</td>
+                <td>Primary Key</td>
+            </tr>
+            <tr>
+                <td>telegram_user_id</td>
+                <td>Integer</td>
+                <td>Foreign Key ke telegram_users</td>
+            </tr>
+            <tr>
+                <td>period_type</td>
+                <td>Enum</td>
+                <td>day / week / month</td>
+            </tr>
+            <tr>
+                <td>start_date</td>
+                <td>Date</td>
+                <td>Tanggal mulai periode</td>
+            </tr>
+            <tr>
+                <td>end_date</td>
+                <td>Date</td>
+                <td>Tanggal akhir periode</td>
+            </tr>
+            <tr>
+                <td>total_income</td>
+                <td>Decimal(15,2)</td>
+                <td>Total pemasukan dalam periode</td>
+            </tr>
+            <tr>
+                <td>total_expense</td>
+                <td>Decimal(15,2)</td>
+                <td>Total pengeluaran dalam periode</td>
+            </tr>
+            <tr>
+                <td>net_balance</td>
+                <td>Decimal(15,2)</td>
+                <td>Saldo bersih (income - expense)</td>
+            </tr>
+            <tr>
+                <td>details</td>
+                <td>JSON</td>
+                <td>Rincian per kategori</td>
+            </tr>
+            <tr>
+                <td>created_at</td>
+                <td>Timestamp</td>
+                <td>Waktu pembuatan laporan</td>
+            </tr>
+        </table>
+
+        <h3>4.5 Diagram Relasi Database</h3>
+        <div class="diagram">
+TelegramUser
+├── hasMany → Transaction
+├── hasMany → Report
+└── hasMany → Category
+
+Category
+└── hasMany → Transaction
+
+Transaction
+├── belongsTo → TelegramUser
+└── belongsTo → Category
+
+Report
+└── belongsTo → TelegramUser
+        </div>
+
+        <!-- SECTION 5: FLOW -->
+        <div class="page-break"></div>
+        <h2 id="flow">5. Flow Aplikasi</h2>
+
+        <h3>5.1 Webhook Flow (Alur Umum)</h3>
+        <p>Setiap pesan yang dikirim user mengikuti alur ini:</p>
+        <ol class="steps">
+            <li>User mengirim pesan ke bot di Telegram</li>
+            <li>Telegram mengirim update ke webhook endpoint aplikasi</li>
+            <li>TelegramWebhookController menerima dan memverifikasi request</li>
+            <li>TelegramService memproses update dan menentukan action</li>
+            <li>Service menjalankan logic yang sesuai (add income, generate report, dll)</li>
+            <li>Database diupdate jika diperlukan</li>
+            <li>Response dikirim kembali ke user via Telegram Bot API</li>
+        </ol>
+
+        <h3>5.2 Flow Tambah Pemasukan (Detailed)</h3>
+        <div class="diagram">
+Step 1: User Pilih 'Tambah Pemasukan'
+        ↓
+TelegramService.startAddIncomeFlow()
+- Update state: {action: 'add_income', step: 1}
+- Tampilkan menu kategori pemasukan
+        ↓
+Step 2: User Pilih Kategori
+        ↓
+TelegramService.selectIncomeCategory()
+- Update state: {action: 'add_income', step: 2, category_id: X}
+- Minta input jumlah
+        ↓
+Step 3: User Input Jumlah
+        ↓
+TelegramService.processAddIncome()
+- Validasi input (numeric, positif)
+- Create Transaction record
+- Clear state
+- Kirim alert sukses
+- Tampilkan quick action menu
+        </div>
+
+        <h3>5.3 Flow Generate Laporan</h3>
+        <div class="diagram">
+Step 1: User Pilih 'Laporan'
+        ↓
+Bot menampilkan pilihan periode
+(Hari Ini / Minggu Ini / Bulan Ini)
+        ↓
+Step 2: User Pilih Periode
+        ↓
+TelegramService.generateReport(period)
+- Query transactions dalam periode
+- Group by kategori
+- Calculate totals
+        ↓
+Step 3: Generate & Kirim Laporan
+- Create Report record untuk audit
+- Format laporan dengan rincian
+- Kirim ke user dengan buttons
+        </div>
+
+        <h3>5.4 State Management</h3>
+        <p>
+            Aplikasi menggunakan JSON state field di TelegramUser untuk tracking multi-step flows.
+            Ini memungkinkan bot untuk "mengingat" posisi user dalam sebuah proses multi-langkah.
+        </p>
+
+        <h4>Contoh State JSON:</h4>
+        <pre><code>{
+  "action": "add_income",
+  "step": 2,
+  "category_id": 1
+}</code></pre>
+
+        <p>
+            Saat user mengirim input baru, service memeriksa state ini untuk menentukan:
+        </p>
+        <ul class="feature-list">
+            <li>Aksi apa yang sedang dilakukan user</li>
+            <li>Step berapa user ada saat ini</li>
+            <li>Data apa yang sudah dikumpulkan</li>
+            <li>Input apa yang diharapkan selanjutnya</li>
+        </ul>
+
+        <!-- SECTION 6: SETUP -->
+        <div class="page-break"></div>
+        <h2 id="setup">6. Setup & Deployment</h2>
+
+        <h3>6.1 Prerequisite</h3>
+        <ul class="feature-list">
+            <li>PHP 8.2 atau lebih tinggi</li>
+            <li>MySQL Server 5.7 atau lebih tinggi</li>
+            <li>Composer (PHP Package Manager)</li>
+            <li>Telegram Bot Token (dari @BotFather di Telegram)</li>
+            <li>ngrok (untuk development - webhook tunneling)</li>
+            <li>Git (untuk version control)</li>
+        </ul>
+
+        <h3>6.2 Setup Database</h3>
+        <ol class="steps">
+            <li>Buat database baru:
+                <pre><code>mysql -u root -e "CREATE DATABASE laporan_uang_masuk CHARACTER SET utf8mb4;"</code></pre>
+            </li>
+            <li>Update file .env dengan credentials:
+                <pre><code>DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=laporan_uang_masuk
+DB_USERNAME=root
+DB_PASSWORD=</code></pre>
+            </li>
+            <li>Install dependencies:
+                <pre><code>composer install</code></pre>
+            </li>
+            <li>Generate application key:
+                <pre><code>php artisan key:generate</code></pre>
+            </li>
+            <li>Jalankan migrations:
+                <pre><code>php artisan migrate</code></pre>
+            </li>
+            <li>Seed categories default:
+                <pre><code>php artisan db:seed CategorySeeder</code></pre>
+            </li>
+        </ol>
+
+        <h3>6.3 Setup Telegram Bot</h3>
+        <ol class="steps">
+            <li>Buat bot via @BotFather di Telegram:
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <li>Kirim pesan <code>/newbot</code></li>
+                    <li>Follow instruksi untuk membuat bot baru</li>
+                    <li>Dapatkan dan catat bot token</li>
+                </ul>
+            </li>
+            <li>Update .env dengan bot credentials:
+                <pre><code>TELEGRAM_BOT_TOKEN=your_bot_token_here
+TELEGRAM_WEBHOOK_TOKEN=your_secret_webhook_token
+APP_URL=https://your_ngrok_url</code></pre>
+            </li>
+            <li>Setup webhook ke Telegram:
+                <pre><code>php artisan telegram:setup-webhook</code></pre>
+            </li>
+        </ol>
+
+        <h3>6.4 Development Setup dengan ngrok</h3>
+        <p>Untuk development, gunakan ngrok untuk mem-forward webhook requests dari Telegram ke localhost Anda.</p>
+
+        <h4>Terminal 1 - Jalankan ngrok:</h4>
+        <pre><code>cd path/to/ngrok
+./ngrok http 8000
+
+# Output akan menunjukkan:
+# Forwarding https://abc123.ngrok-free.app -> http://localhost:8000</code></pre>
+
+        <h4>Terminal 2 - Jalankan Laravel Server:</h4>
+        <pre><code>cd /path/to/laporan_uang_masuk_keluar
+php artisan serve --host=0.0.0.0 --port=8000</code></pre>
+
+        <h4>Terminal 3 - Setup webhook:</h4>
+        <pre><code>cd /path/to/laporan_uang_masuk_keluar
+php artisan telegram:setup-webhook
+
+# Output: ✅ Webhook berhasil dikonfigurasi!</code></pre>
+
+        <div class="highlight">
+            <strong>⚠️ Penting:</strong> Ngrok free tier akan generate URL baru setiap kali restart.
+            Jika ngrok di-restart, update .env dan jalankan setup-webhook lagi.
+        </div>
+
+        <h3>6.5 Production Deployment</h3>
+        <h4>Checklist Pre-Deployment:</h4>
+        <ul class="checklist">
+            <li>Update .env dengan bot token baru (bukan exposed token)</li>
+            <li>Set APP_ENV=production</li>
+            <li>Set APP_DEBUG=false</li>
+            <li>Gunakan domain yang valid dan terpercaya</li>
+            <li>Setup SSL/HTTPS certificate (Let's Encrypt)</li>
+            <li>Run: <code>php artisan config:cache</code></li>
+            <li>Run: <code>php artisan route:cache</code></li>
+            <li>Run: <code>php artisan telegram:setup-webhook</code></li>
+            <li>Monitor logs dengan: <code>php artisan pail</code></li>
+        </ul>
+
+        <!-- SECTION 7: TROUBLESHOOTING -->
+        <div class="page-break"></div>
+        <h2 id="troubleshooting">7. Guide Troubleshooting</h2>
+
+        <h3>7.1 Bot Tidak Merespons</h3>
+
+        <h4>Penyebab 1: Ngrok tidak running</h4>
+        <p><strong>Solusi:</strong> Pastikan terminal ngrok tetap terbuka dan menampilkan status "Forwarding".</p>
+
+        <h4>Penyebab 2: Webhook URL salah</h4>
+        <p><strong>Solusi:</strong> Update APP_URL di .env dengan ngrok URL yang benar, kemudian jalankan:</p>
+        <pre><code>php artisan telegram:setup-webhook</code></pre>
+
+        <h4>Penyebab 3: Webhook token mismatch</h4>
+        <p><strong>Solusi:</strong> Pastikan TELEGRAM_WEBHOOK_TOKEN di .env match dengan header verification di webhook:</p>
+        <pre><code>TELEGRAM_WEBHOOK_TOKEN=financial_tracker_webhook_2025</code></pre>
+
+        <h4>Penyebab 4: Database connection error</h4>
+        <p><strong>Solusi:</strong> Cek DB credentials di .env dan pastikan MySQL service running:</p>
+        <pre><code>mysql -u root -p
+mysql> SELECT COUNT(*) FROM laporan_uang_masuk.telegram_users;</code></pre>
+
+        <h4>Penyebab 5: Bot token expired/invalid</h4>
+        <p><strong>Solusi:</strong> Regenerate bot token via @BotFather dan update di .env:</p>
+        <pre><code>TELEGRAM_BOT_TOKEN=new_token_from_botfather</code></pre>
+
+        <h3>7.2 Debugging Webhook</h3>
+
+        <h4>Test manual dengan curl:</h4>
+        <pre><code>curl -X POST http://localhost:8000/api/telegram/webhook \
+  -H "X-Telegram-Bot-API-Secret-Token: financial_tracker_webhook_2025" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "update_id": 1,
+    "message": {
+      "message_id": 1,
+      "chat": {"id": 999999},
+      "from": {"id": 999999, "first_name": "Test"},
+      "text": "/start"
+    }
+  }'</code></pre>
+
+        <h4>Check webhook status di Telegram:</h4>
+        <pre><code>curl -s https://api.telegram.org/bot{TOKEN}/getWebhookInfo | jq .</code></pre>
+
+        <h4>Lihat application logs:</h4>
+        <pre><code>php artisan pail
+
+# atau baca file log
+tail -f storage/logs/laravel.log</code></pre>
+
+        <h3>7.3 Database Issues</h3>
+
+        <h4>Reset database:</h4>
+        <pre><code>php artisan migrate:reset
+php artisan migrate
+php artisan db:seed CategorySeeder</code></pre>
+
+        <h4>Check data di Tinker (Laravel REPL):</h4>
+        <pre><code>php artisan tinker
+
+>>> App\Models\TelegramUser::all();
+>>> App\Models\Transaction::all();
+>>> App\Models\Category::all();</code></pre>
+
+        <h4>Clear cache:</h4>
+        <pre><code>php artisan cache:clear
+php artisan config:clear</code></pre>
+
+        <h3>7.4 Common Error Messages</h3>
+        <table>
+            <tr>
+                <th>Error Message</th>
+                <th>Solusi</th>
+            </tr>
+            <tr>
+                <td>"SQLSTATE[HY000] Access denied"</td>
+                <td>Cek DB_USERNAME, DB_PASSWORD di .env</td>
+            </tr>
+            <tr>
+                <td>"Connection refused"</td>
+                <td>Pastikan MySQL service running</td>
+            </tr>
+            <tr>
+                <td>"Class not found"</td>
+                <td>Run: <code>composer dump-autoload</code></td>
+            </tr>
+            <tr>
+                <td>"Unauthorized webhook request"</td>
+                <td>Cek TELEGRAM_WEBHOOK_TOKEN di .env</td>
+            </tr>
+            <tr>
+                <td>"Invalid bot token"</td>
+                <td>Regenerate token dari @BotFather</td>
+            </tr>
+        </table>
+
+        <!-- SECTION 8: SECURITY -->
+        <div class="page-break"></div>
+        <h2 id="security">8. Keamanan & Best Practices</h2>
+
+        <h3>8.1 Keamanan Webhook</h3>
+
+        <h4>1. Secret Token Verification</h4>
+        <p>
+            Setiap webhook request dari Telegram harus memiliki header <code>X-Telegram-Bot-API-Secret-Token</code>
+            yang sesuai. Aplikasi melakukan verifikasi ini sebelum memproses request untuk mencegah unauthorized access.
+        </p>
+
+        <h4>2. HTTPS Requirement</h4>
+        <p>
+            Webhook hanya bekerja dengan HTTPS, bukan HTTP. Pastikan domain Anda memiliki SSL certificate yang valid
+            dan di-set dengan benar di Telegram.
+        </p>
+
+        <h4>3. Environment Variables</h4>
+        <p>
+            Jangan hardcode bot token atau credentials di source code. Selalu gunakan .env file dan tambahkan ke .gitignore.
+        </p>
+
+        <h3>8.2 Data Protection</h3>
+
+        <h4>1. Input Validation</h4>
+        <p>
+            Semua input user divalidasi sebelum disimpan ke database:
+        </p>
+        <ul class="feature-list">
+            <li>Amount harus numeric dan positif</li>
+            <li>Kategori harus exist di database</li>
+            <li>Tanggal harus valid format</li>
+        </ul>
+
+        <h4>2. SQL Injection Prevention</h4>
+        <p>
+            Menggunakan Eloquent ORM yang melakukan parameter binding otomatis, mencegah SQL injection attacks.
+            Tidak pernah menggunakan raw query dengan concatenated values.
+        </p>
+
+        <h4>3. Rate Limiting</h4>
+        <p>
+            Pertimbangkan menambahkan rate limiting untuk mencegah abuse dan DDoS attacks pada webhook.
+        </p>
+
+        <h4>4. Data Privacy</h4>
+        <p>
+            User data disimpan dengan aman di database. Jangan share credentials dengan orang lain.
+            Jika terjadi breach, segera regenerate bot token dan webhook secret.
+        </p>
+
+        <h3>8.3 Best Practices</h3>
+        <ul class="feature-list">
+            <li>Selalu gunakan database transactions untuk operasi penting</li>
+            <li>Validate semua input dari user di backend</li>
+            <li>Gunakan encryption untuk data sensitif jika diperlukan</li>
+            <li>Jangan expose bot token atau webhook secret di log atau error messages</li>
+            <li>Gunakan strong passwords untuk database user</li>
+            <li>Test webhook thoroughly sebelum production</li>
+            <li>Monitor error logs secara berkala</li>
+            <li>Update dependencies dan frameworks secara regular</li>
+        </ul>
+
+        <h3>8.4 Monitoring & Maintenance</h3>
+
+        <h4>1. Regular Backups</h4>
+        <p>
+            Buat backup database secara regular. Rekomendasi minimal 1x per hari atau sesuai kebutuhan:
+        </p>
+        <pre><code>mysqldump -u root -p laporan_uang_masuk > backup_$(date +%Y%m%d).sql</code></pre>
+
+        <h4>2. Log Monitoring</h4>
+        <p>Monitor application logs untuk mendeteksi errors dan anomalies:</p>
+        <pre><code>php artisan pail</code></pre>
+
+        <h4>3. Database Maintenance</h4>
+        <p>Optimize tables secara berkala:</p>
+        <pre><code>OPTIMIZE TABLE transactions, reports, categories, telegram_users;</code></pre>
+
+        <h4>4. Update Dependencies</h4>
+        <p>Jalankan composer update secara berkala untuk security patches:</p>
+        <pre><code>composer update</code></pre>
+
+        <!-- CLOSING -->
+        <div class="page-break"></div>
+        <div style="text-align: center; padding: 60px 0;">
+            <h2>🎉 Kesimpulan</h2>
+            <p style="font-size: 16px; line-height: 1.8;">
+                <strong>Financial Tracker Telegram Bot</strong> adalah solusi lengkap untuk mengelola keuangan pribadi
+                melalui Telegram. Dengan fitur-fitur yang komprehensif dan antarmuka yang user-friendly,
+                aplikasi ini memudahkan pengguna untuk melacak setiap transaksi keuangan mereka.<br/><br/>
+
+                Dokumentasi ini mencakup semua aspek aplikasi mulai dari cara penggunaan hingga deployment
+                dan troubleshooting. Untuk pertanyaan lebih lanjut atau bantuan teknis, silakan merujuk ke
+                dokumentasi dalam project atau hubungi tim development.<br/><br/>
+
+                <strong style="font-size: 18px;">Selamat menggunakan Financial Tracker! Happy Tracking! 💰📊</strong>
+            </p>
+            <p style="margin-top: 40px; color: #666; font-size: 12px;">
+                Dokumentasi dibuat: <strong id="doc-date"></strong>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Set current date
+        const now = new Date();
+        const options = { year: 'numeric', month: 'long', day: 'numeric' };
+        const dateString = now.toLocaleDateString('id-ID', options);
+        document.getElementById('current-date').textContent = dateString;
+        document.getElementById('doc-date').textContent = dateString + ' ' + now.toLocaleTimeString('id-ID');
+
+        // Print to PDF functionality
+        window.printToPDF = function() {
+            window.print();
+        };
+
+        // Smooth scroll for TOC links
+        document.querySelectorAll('.toc a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                const href = this.getAttribute('href');
+                if (href.startsWith('#')) {
+                    e.preventDefault();
+                    const target = document.querySelector(href);
+                    if (target) {
+                        target.scrollIntoView({ behavior: 'smooth' });
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

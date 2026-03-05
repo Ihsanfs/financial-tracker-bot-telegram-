@@ -10,8 +10,14 @@ class Category extends Model
     protected $fillable = [
         'name',
         'type',
-        'icon'
+        'icon',
+        'telegram_user_id'
     ];
+
+    public function user()
+    {
+        return $this->belongsTo(TelegramUser::class, 'telegram_user_id');
+    }
 
     public function transactions(): HasMany
     {

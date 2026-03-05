@@ -1,0 +1,29 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::table('telegram_users', function (Blueprint $table) {
+            $table->boolean('is_approved')->default(false)->after('state'); // Approval status
+            $table->string('role')->default('user')->after('is_approved'); // admin or user
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('telegram_users', function (Blueprint $table) {
+            $table->dropColumn(['is_approved', 'role']);
+        });
+    }
+};

@@ -191,14 +191,29 @@ class TelegramService
         $from = $message['from'];
 
         // Cari atau buat user Telegram
+        $isFirstUser = TelegramUser::count() === 0;
+        
         $telegramUser = TelegramUser::firstOrCreate(
             ['telegram_id' => $from['id']],
             [
                 'first_name' => $from['first_name'] ?? '',
                 'last_name' => $from['last_name'] ?? '',
                 'username' => $from['username'] ?? null,
+                'is_approved' => $isFirstUser, // User pertama otomatis approved
+                'role' => $isFirstUser ? 'superadmin' : 'user', // User pertama otomatis superadmin
             ]
         );
+
+        // Check permission
+        if (!$telegramUser->is_approved) {
+            $this->sendUnauthorizedMessage($chatId);
+            return;
+        }
+
+        if (!$telegramUser->is_active) {
+            $this->sendDeactivatedMessage($chatId);
+            return;
+        }
 
         $state = $telegramUser->state ?? [];
 
@@ -275,6 +290,7 @@ class TelegramService
             'search_transaction' => $this->processSearchTransaction($chatId, $telegramUser, $input, $state),
             'edit_transaction' => $this->processEditTransaction($chatId, $telegramUser, $input, $state),
             'report_custom' => $this->processCustomReport($chatId, $telegramUser, $input, $state),
+            'add_category' => $this->processAddCategory($chatId, $telegramUser, $input, $state),
             'add_income_date' => $this->handleTransactionDate($chatId, $telegramUser, $input, $state),
             'add_expense_date' => $this->handleTransactionDate($chatId, $telegramUser, $input, $state),
             default => $this->sendMessage($chatId, 'Aksi tidak dikenali, silahkan gunakan menu /start atau /manage untuk memulai navigasi yang benar.')
@@ -283,12 +299,17 @@ class TelegramService
 
     protected function sendStartMenu(int $chatId, TelegramUser $telegramUser): void
     {
-        $text = "👋 <b>Selamat datang di Financial Tracker Bot</b>\n\n";
+        $text = "👋 <b>Selamat datang di Financial Tracker By Ichsan</b>\n\n";
         $text .= "Gunakan menu di bawah untuk mengelola keuangan Anda:\n";
         $text .= "📝 Catat Pemasukan/Pengeluaran\n";
         $text .= "🖼️ Lengkap dengan Bukti Foto\n";
         $text .= "📊 Lihat Laporan\n";
-        $text .= "📋 Kelola Data\n";
+        $text .= "📋 Kelola Data\n\n";
+
+        if ($telegramUser->hasFullAccessPermission()) {
+            $mode = $telegramUser->view_mode === 'all' ? "🌐 Gabungan Tim" : "👤 Data Pribadi";
+            $text .= "👁️ <b>Mode Tampilan:</b> {$mode}\n";
+        }
 
         $keyboard = [
             [
@@ -305,6 +326,13 @@ class TelegramService
             ]
         ];
 
+        // Tambahkan tombol Manajemen User khusus SuperAdmin di Menu Utama
+        if ($telegramUser->isSuperAdmin()) {
+            $pendingCount = TelegramUser::where('is_approved', false)->count();
+            $label = $pendingCount > 0 ? "👥 User ({$pendingCount} Pending)" : "👥 Manajemen User";
+            $keyboard[] = [['text' => $label, 'callback_data' => 'manage_users']];
+        }
+
         $this->sendMessage($chatId, $text, ['inline_keyboard' => $keyboard]);
         $this->showQuickKeyboard($chatId, 'main', 'Klik menu di bawah untuk akses cepat:');
         $this->setBotCommands();
@@ -314,7 +342,19 @@ class TelegramService
     {
         $telegramUser->update(['state' => ['action' => 'add_income', 'step' => 1]]);
         $text = "💰 <b>TAMBAH PEMASUKAN</b>\n\nSilakan pilih kategori:";
-        $categories = Category::where('type', 'income')->get();
+        
+        $categories = Category::where('type', 'income')
+            ->where(function($query) use ($telegramUser) {
+                $query->whereNull('telegram_user_id')
+                      ->orWhere('telegram_user_id', $telegramUser->id);
+            })->get();
+
+        if ($categories->isEmpty()) {
+            $this->sendMessage($chatId, "⚠️ Belum ada kategori pemasukan. Silakan hubungi admin atau tambahkan kategori di menu Kelola.");
+            $this->sendStartMenu($chatId, $telegramUser);
+            return;
+        }
+
         $keyboard = [];
         foreach ($categories as $category) {
             $keyboard[] = [['text' => "{$category->icon} {$category->name}", 'callback_data' => "income_cat_{$category->id}"]];
@@ -327,7 +367,19 @@ class TelegramService
     {
         $telegramUser->update(['state' => ['action' => 'add_expense', 'step' => 1]]);
         $text = "💸 <b>TAMBAH PENGELUARAN</b>\n\nSilakan pilih kategori:";
-        $categories = Category::where('type', 'expense')->get();
+
+        $categories = Category::where('type', 'expense')
+            ->where(function($query) use ($telegramUser) {
+                $query->whereNull('telegram_user_id')
+                      ->orWhere('telegram_user_id', $telegramUser->id);
+            })->get();
+
+        if ($categories->isEmpty()) {
+            $this->sendMessage($chatId, "⚠️ Belum ada kategori pengeluaran. Silakan hubungi admin atau tambahkan kategori di menu Kelola.");
+            $this->sendStartMenu($chatId, $telegramUser);
+            return;
+        }
+
         $keyboard = [];
         foreach ($categories as $category) {
             $keyboard[] = [['text' => "{$category->icon} {$category->name}", 'callback_data' => "expense_cat_{$category->id}"]];
@@ -347,8 +399,13 @@ class TelegramService
             [['text' => '✏️ Edit Transaksi', 'callback_data' => 'edit_trans']],
             [['text' => '🗑️ Hapus Transaksi', 'callback_data' => 'delete_trans']],
             [['text' => '📊 Kategori', 'callback_data' => 'manage_cat']],
-            [['text' => '◀️ Kembali', 'callback_data' => 'back_start']]
         ];
+
+        if ($telegramUser->isSuperAdmin()) {
+            $keyboard[] = [['text' => '👥 Kelola User', 'callback_data' => 'manage_users']];
+        }
+
+        $keyboard[] = [['text' => '◀️ Kembali', 'callback_data' => 'back_start']];
 
         $this->sendMessage($chatId, $text, ['inline_keyboard' => $keyboard]);
     }
@@ -587,30 +644,49 @@ class TelegramService
             ],
             [['text' => '📅 Bulan Ini', 'callback_data' => 'report_month']],
             [['text' => '🗓️ Rentang Tanggal', 'callback_data' => 'report_custom']],
-            [['text' => '🏠 Menu Utama', 'callback_data' => 'back_start']]
         ];
+
+        if ($telegramUser->hasFullAccessPermission()) {
+            if ($telegramUser->view_mode === 'all') {
+                $keyboard[] = [['text' => '👤 Switch ke Data Pribadi', 'callback_data' => 'toggle_view_personal']];
+            } else {
+                $keyboard[] = [['text' => '🌐 Switch ke Gabungan Tim', 'callback_data' => 'toggle_view_all']];
+            }
+        } elseif (!$telegramUser->has_full_access) {
+            $keyboard[] = [['text' => '🔓 Request Full Access (All Users)', 'callback_data' => 'request_full_access']];
+        }
+
+        $keyboard[] = [['text' => '🏠 Menu Utama', 'callback_data' => 'back_start']];
 
         $this->sendMessage($chatId, $text, ['inline_keyboard' => $keyboard]);
     }
 
     protected function showHistory(int $chatId, TelegramUser $telegramUser): void
     {
-        $transactions = $telegramUser->transactions()
-            ->with('category')
+        $query = Transaction::with(['category', 'telegramUser'])
             ->orderBy('created_at', 'desc')
-            ->limit(10)
-            ->get();
+            ->limit(10);
+
+        if (!$telegramUser->canSeeAllTransactions()) {
+            $query->where('telegram_user_id', $telegramUser->id);
+        }
+
+        $transactions = $query->get();
 
         if ($transactions->isEmpty()) {
             $this->sendMessage($chatId, "📌 Belum ada riwayat transaksi.");
             return;
         }
 
-        $text = "📋 <b>Riwayat 10 Transaksi Terakhir</b>\n\n";
+        $accessLabel = $telegramUser->canSeeAllTransactions() ? " (🌐 ALL DATA)" : "";
+        $text = "📋 <b>Riwayat 10 Transaksi Terakhir{$accessLabel}</b>\n\n";
+        $this->sendMessage($chatId, $text);
 
         foreach ($transactions as $idx => $t) {
             $typeIcon = $t->type === 'income' ? '📥' : '📤';
-            $text = ($idx + 1) . ". <b>{$t->category->icon} {$t->category->name}</b>\n";
+            $userBy = $telegramUser->canSeeAllTransactions() ? " [By: " . ($t->telegramUser->first_name ?: 'User') . "]" : "";
+            
+            $text = ($idx + 1) . ". <b>{$t->category->icon} {$t->category->name}</b>{$userBy}\n";
             $text .= "   {$typeIcon} " . number_format($t->amount, 0) . " | " . ($t->description ?: '-') . "\n";
             $text .= "   📅 " . $t->transaction_date->format('d/m/Y') . "\n";
             
@@ -618,7 +694,7 @@ class TelegramService
             if ($t->photo_path) {
                 $keyboard = [
                     'inline_keyboard' => [
-                        [['text' => '� Lihat Bukti Foto', 'callback_data' => "view_photo_{$t->id}"]]
+                        [['text' => '🖼️ Lihat Bukti Foto', 'callback_data' => "view_photo_{$t->id}"]]
                     ]
                 ];
             }
@@ -819,11 +895,15 @@ class TelegramService
 
     protected function listTransactions(int $chatId, TelegramUser $telegramUser): void
     {
-        $transactions = $telegramUser->transactions()
-            ->with('category')
+        $query = Transaction::with(['category', 'telegramUser'])
             ->orderBy('created_at', 'desc')
-            ->limit(15)
-            ->get();
+            ->limit(15);
+
+        if (!$telegramUser->canSeeAllTransactions()) {
+            $query->where('telegram_user_id', $telegramUser->id);
+        }
+
+        $transactions = $query->get();
 
         if ($transactions->isEmpty()) {
             $this->sendAlert($chatId, 'Tidak ada transaksi', 'info');
@@ -831,12 +911,15 @@ class TelegramService
             return;
         }
 
-        $text = "📋 <b>Semua Transaksi</b>\n\n";
+        $accessLabel = $telegramUser->canSeeAllTransactions() ? " (🌐 ALL DATA)" : "";
+        $text = "📋 <b>Semua Transaksi{$accessLabel}</b>\n\n";
 
         foreach ($transactions as $idx => $transaction) {
             $icon = $transaction->type === 'income' ? '💰' : '💸';
             $symbol = $transaction->type === 'income' ? '+' : '-';
-            $text .= "<b>ID: {$transaction->id}</b> {$icon} {$transaction->category->icon} {$transaction->category->name}\n";
+            $userBy = $telegramUser->canSeeAllTransactions() ? " [By: " . ($transaction->telegramUser->first_name ?: 'User') . "]" : "";
+            
+            $text .= "<b>ID: {$transaction->id}</b> {$icon} {$transaction->category->icon} {$transaction->category->name}{$userBy}\n";
             $text .= "{$symbol} {$telegramUser->currency} " . number_format($transaction->amount, 0) . "\n";
             if ($transaction->description) {
                 $text .= "📝 {$transaction->description}\n";
@@ -850,6 +933,47 @@ class TelegramService
 
         $text .= "\n📌 Gunakan /manage untuk edit atau hapus transaksi";
         $this->sendMessage($chatId, $text);
+    }
+
+    protected function getTransactionsForReport(TelegramUser $user, Carbon $start, Carbon $end)
+    {
+        $query = Transaction::with(['category', 'telegramUser'])
+            ->whereBetween('transaction_date', [$start, $end]);
+
+        if (!$user->canSeeAllTransactions()) {
+            $query->where('telegram_user_id', $user->id);
+        }
+
+        return $query->get();
+    }
+
+    protected function handleRequestFullAccess(int $chatId, TelegramUser $user): void
+    {
+        $superAdmin = TelegramUser::where('role', 'superadmin')->first();
+        
+        if ($superAdmin) {
+            $text = "🔔 <b>REQUEST FULL ACCESS</b>\n\n";
+            $text .= "User <b>{$user->full_name}</b> (@{$user->username}) meminta akses penuh untuk melihat seluruh transaksi.\n\n";
+            $text .= "Ingin menyetujui?";
+
+            $keyboard = [
+                [['text' => '✅ Berikan Akses', 'callback_data' => "user_grant_full_{$user->id}"]],
+                [['text' => '⚙️ Kelola User', 'callback_data' => "user_manage_view_{$user->id}"]]
+            ];
+
+            $this->sendMessage($superAdmin->telegram_id, $text, ['inline_keyboard' => $keyboard]);
+        }
+
+        $this->sendMessage($chatId, "✅ Permintaan akses penuh telah dikirim ke Super Admin. Mohon tunggu persetujuan.");
+    }
+
+    protected function changeViewMode(int $chatId, TelegramUser $user, string $mode): void
+    {
+        $user->update(['view_mode' => $mode]);
+        $label = $mode === 'all' ? "Gabungan Seluruh Tim" : "Data Pribadi Saja";
+        
+        $this->sendAlert($chatId, "Berhasil diubah ke mode: {$label}", 'success');
+        $this->showReportMenu($chatId, $user);
     }
 
     protected function sendHelp(int $chatId): void
@@ -878,6 +1002,25 @@ class TelegramService
             return;
         }
 
+        // Check permission
+        if (!$telegramUser->is_approved) {
+            $this->sendUnauthorizedMessage($chatId);
+            Http::post("{$this->baseUrl}{$this->botToken}/answerCallbackQuery", [
+                'callback_query_id' => $callbackQueryId,
+                'text' => '❌ Akses Ditolak'
+            ]);
+            return;
+        }
+
+        if (!$telegramUser->is_active) {
+            $this->sendDeactivatedMessage($chatId);
+            Http::post("{$this->baseUrl}{$this->botToken}/answerCallbackQuery", [
+                'callback_query_id' => $callbackQueryId,
+                'text' => '❌ Akun Nonaktif'
+            ]);
+            return;
+        }
+
         $state = $telegramUser->state ?? [];
 
         if (str_starts_with($data, 'cal_')) {
@@ -897,6 +1040,10 @@ class TelegramService
             $data === 'search_trans' => $this->startSearchTransaction($chatId, $telegramUser),
             $data === 'edit_trans' => $this->startEditTransaction($chatId, $telegramUser),
             $data === 'delete_trans' => $this->startDeleteTransaction($chatId, $telegramUser),
+            $data === 'manage_cat' => $this->showCategoryMenu($chatId, $telegramUser),
+            str_starts_with($data, 'cat_list_') => $this->listCategoriesByType($chatId, $telegramUser, substr($data, 9)),
+            str_starts_with($data, 'cat_add_') => $this->startAddCategoryFlow($chatId, $telegramUser, substr($data, 8)),
+            str_starts_with($data, 'cat_delete_') => $this->deleteCategory($chatId, $telegramUser, (int)substr($data, 11)),
             $data === 'manage_menu' => $this->showManageMenu($chatId, $telegramUser),
             $data === 'back_start' => $this->sendStartMenu($chatId, $telegramUser),
             str_starts_with($data, 'income_cat_') => $this->selectIncomeCategory($chatId, $telegramUser, (int)substr($data, 11)),
@@ -923,6 +1070,20 @@ class TelegramService
             str_starts_with($data, 'view_photo_') => $this->viewPhoto($chatId, (int)substr($data, 11)),
             str_starts_with($data, 'del_photo_') => $this->deletePhoto($chatId, (int)substr($data, 10)),
             str_starts_with($data, 'edit_photo_') => $this->startReplacePhotoFlow($chatId, $telegramUser, (int)substr($data, 11)),
+            $data === 'manage_users' => $this->manageUsers($chatId, $telegramUser),
+            str_starts_with($data, 'user_approve_') => $this->handleUserAction($chatId, $telegramUser, 'approve', (int)substr($data, 13)),
+            str_starts_with($data, 'user_reject_') => $this->handleUserAction($chatId, $telegramUser, 'reject', (int)substr($data, 12)),
+            str_starts_with($data, 'user_make_admin_') => $this->handleUserAction($chatId, $telegramUser, 'make_admin', (int)substr($data, 16)),
+            str_starts_with($data, 'user_make_user_') => $this->handleUserAction($chatId, $telegramUser, 'make_user', (int)substr($data, 15)),
+            str_starts_with($data, 'user_manage_view_') => $this->handleUserAction($chatId, $telegramUser, 'manage_view', (int)substr($data, 17)),
+            str_starts_with($data, 'user_activate_') => $this->handleUserAction($chatId, $telegramUser, 'activate', (int)substr($data, 14)),
+            str_starts_with($data, 'user_deactivate_') => $this->handleUserAction($chatId, $telegramUser, 'deactivate', (int)substr($data, 16)),
+            str_starts_with($data, 'user_perm_del_') => $this->handleUserAction($chatId, $telegramUser, 'perm_del', (int)substr($data, 14)),
+            $data === 'toggle_view_personal' => $this->changeViewMode($chatId, $telegramUser, 'personal'),
+            $data === 'toggle_view_all' => $this->changeViewMode($chatId, $telegramUser, 'all'),
+            $data === 'request_full_access' => $this->handleRequestFullAccess($chatId, $telegramUser),
+            str_starts_with($data, 'user_grant_full_') => $this->handleUserAction($chatId, $telegramUser, 'grant_full', (int)substr($data, 16)),
+            str_starts_with($data, 'user_revoke_full_') => $this->handleUserAction($chatId, $telegramUser, 'revoke_full', (int)substr($data, 17)),
             default => null
         };
 
@@ -958,10 +1119,7 @@ class TelegramService
             default => $now->copy()->endOfMonth()
         };
 
-        $transactions = $telegramUser->transactions()
-            ->with('category')
-            ->whereBetween('transaction_date', [$periodStart, $periodEnd])
-            ->get();
+        $transactions = $this->getTransactionsForReport($telegramUser, $periodStart, $periodEnd);
 
         $totalIncome = $transactions->where('type', 'income')->sum('amount');
         $totalExpense = $transactions->where('type', 'expense')->sum('amount');
@@ -973,7 +1131,8 @@ class TelegramService
             'month' => 'Bulan Ini'
         };
 
-        $text = "📊 <b>LAPORAN KEUANGAN - {$periodLabel}</b>\n";
+        $accessLabel = $telegramUser->canSeeAllTransactions() ? " (🌐 FULL ACCESS)" : "";
+        $text = "📊 <b>LAPORAN KEUANGAN - {$periodLabel}{$accessLabel}</b>\n";
         $text .= "📅 " . $periodStart->format('d M') . " - " . $periodEnd->format('d M Y') . "\n";
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━\n\n";
         $text .= "📥 <b>TOTAL PEMASUKAN:</b>\n💰 " . number_format($totalIncome, 0) . "\n\n";
@@ -981,7 +1140,8 @@ class TelegramService
         if ($totalIncome > 0) {
             $text .= "<b>List Pemasukan:</b>\n";
             foreach ($transactions->where('type', 'income') as $t) {
-                $text .= "- {$t->category->name}: " . number_format($t->amount, 0) . " (" . ($t->description ?: 'no desc') . ")\n";
+                $userTag = $telegramUser->canSeeAllTransactions() ? " [By: " . ($t->telegramUser->first_name ?: 'User') . "]" : "";
+                $text .= "- {$t->category->name}: " . number_format($t->amount, 0) . "{$userTag} (" . ($t->description ?: 'no desc') . ")\n";
             }
             $text .= "\n";
         }
@@ -991,17 +1151,18 @@ class TelegramService
         if ($totalExpense > 0) {
             $text .= "<b>List Pengeluaran:</b>\n";
             foreach ($transactions->where('type', 'expense') as $t) {
-                $text .= "- {$t->category->name}: " . number_format($t->amount, 0) . " (" . ($t->description ?: 'no desc') . ")\n";
+                $userTag = $telegramUser->canSeeAllTransactions() ? " [By: " . ($t->telegramUser->first_name ?: 'User') . "]" : "";
+                $text .= "- {$t->category->name}: " . number_format($t->amount, 0) . "{$userTag} (" . ($t->description ?: 'no desc') . ")\n";
             }
             $text .= "\n";
         }
 
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━\n";
-        $text .= ($netBalance >= 0 ? "📈 <b>SALDO BERSIH:</b>\n✅ +" : "📉 <b>SALDO BERSIH:</b>\n❌ -") . number_format(abs($netBalance), 0) . "\n";
+        $text .= ($netBalance >= 0 ? "📈 <b>SALDO BERSIH (Pemasukan - Pengeluaran):</b>\n✅ +" : "📉 <b>SALDO BERSIH (Pemasukan - Pengeluaran):</b>\n❌ -") . number_format(abs($netBalance), 0) . "\n";
 
         $keyboard = [
-            [['text' => '�️ Cetak Gambar Struk', 'callback_data' => 'print_struk_' . $periodStart->format('Ymd') . '_' . $periodEnd->format('Ymd')]],
-            [['text' => '�📋 Lihat Riwayat', 'callback_data' => 'show_history']],
+            [['text' => '🖼️ Cetak Gambar Struk', 'callback_data' => 'print_struk_' . $periodStart->format('Ymd') . '_' . $periodEnd->format('Ymd')]],
+            [['text' => '📋 Lihat Riwayat', 'callback_data' => 'show_history']],
             [['text' => '🏠 Menu Utama', 'callback_data' => 'back_start']]
         ];
 
@@ -1061,6 +1222,12 @@ class TelegramService
         try {
             if ($step == 1) {
                 $startDate = Carbon::createFromFormat('d/m/Y', $input)->startOfDay();
+                
+                if ($startDate->isFuture()) {
+                    $this->sendMessage($chatId, "⚠️ Maaf, tanggal yang Anda pilih melebihi tanggal hari ini. Silakan masukkan kembali tanggal mulai:");
+                    return;
+                }
+
                 $telegramUser->update(['state' => [
                     'action' => 'report_custom',
                     'step' => 2,
@@ -1070,6 +1237,11 @@ class TelegramService
             } elseif ($step == 2) {
                 $startDate = Carbon::parse($state['start_date']);
                 $endDate = Carbon::createFromFormat('d/m/Y', $input)->endOfDay();
+
+                if ($endDate->isFuture()) {
+                    $this->sendMessage($chatId, "⚠️ Maaf, tanggal yang Anda pilih melebihi tanggal hari ini. Silakan masukkan kembali tanggal selesai:");
+                    return;
+                }
                 
                 if ($endDate->lt($startDate)) {
                     $this->sendMessage($chatId, "⚠️ Tanggal selesai tidak boleh lebih awal dari tanggal mulai! Silakan ulangi tanggal selesai:");
@@ -1086,16 +1258,14 @@ class TelegramService
 
     protected function generateReportWithCustomRange(int $chatId, TelegramUser $telegramUser, Carbon $start, Carbon $end): void
     {
-        $transactions = $telegramUser->transactions()
-            ->with('category')
-            ->whereBetween('transaction_date', [$start, $end])
-            ->get();
+        $transactions = $this->getTransactionsForReport($telegramUser, $start, $end);
 
         $totalIncome = $transactions->where('type', 'income')->sum('amount');
         $totalExpense = $transactions->where('type', 'expense')->sum('amount');
         $netBalance = $totalIncome - $totalExpense;
 
-        $text = "📊 <b>LAPORAN KEUANGAN CUSTOM</b>\n";
+        $accessLabel = $telegramUser->canSeeAllTransactions() ? " (🌐 FULL ACCESS)" : "";
+        $text = "📊 <b>LAPORAN KEUANGAN CUSTOM{$accessLabel}</b>\n";
         $text .= "📅 " . $start->format('d/m/Y') . " - " . $end->format('d/m/Y') . "\n";
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━\n\n";
         
@@ -1209,17 +1379,22 @@ class TelegramService
             $year = (int)array_pop($parts);
             $action = implode('_', array_slice($parts, 2));
 
-            $selectedDate = Carbon::createFromDate($year, $month, $day)->toDateString();
+            $selectedDate = Carbon::createFromDate($year, $month, $day);
             $state = $user->state ?? [];
+
+            if ($selectedDate->isFuture()) {
+                $this->sendMessage($chatId, "⚠️ Maaf, tanggal yang Anda pilih melebihi tanggal hari ini.");
+                return;
+            }
 
             if ($action === 'report_start') {
                 $user->update(['state' => [
                     'action' => 'report_custom',
                     'step' => 2,
-                    'start_date' => $selectedDate
+                    'start_date' => $selectedDate->toDateString()
                 ]]);
                 
-                $this->sendMessage($chatId, "✅ Tanggal Mulai: <b>" . Carbon::parse($selectedDate)->format('d/m/Y') . "</b>\n\n🗓️ Sekarang pilih **TANGGAL SELESAI** untuk laporan:", [
+                $this->sendMessage($chatId, "✅ Tanggal Mulai: <b>" . $selectedDate->format('d/m/Y') . "</b>\n\n🗓️ Sekarang pilih **TANGGAL SELESAI** untuk laporan:", [
                     'inline_keyboard' => $this->renderCalendarKeyboard('report_end', (int)$year, (int)$month)
                 ]);
             } elseif ($action === 'report_end') {
@@ -1264,10 +1439,7 @@ class TelegramService
 
     protected function exportReportToImage(int $chatId, TelegramUser $user, Carbon $start, Carbon $end): void
     {
-        $transactions = $user->transactions()
-            ->with('category')
-            ->whereBetween('transaction_date', [$start, $end])
-            ->get();
+        $transactions = $this->getTransactionsForReport($user, $start, $end);
 
         $incomeList = $transactions->where('type', 'income');
         $expenseList = $transactions->where('type', 'expense');
@@ -1295,8 +1467,9 @@ class TelegramService
         $font = storage_path('app/fonts/Roboto-Regular.ttf');
         
         // Header
+        $userLabel = $user->canSeeAllTransactions() ? "Seluruh Tim (Full Access)" : ($user->first_name ?: 'User');
         imagettftext($image, 18, 0, 40, 50, $black, $font, "STRUK LAPORAN KEUANGAN");
-        imagettftext($image, 12, 0, 40, 80, $black, $font, "User: " . ($user->first_name ?: 'User'));
+        imagettftext($image, 12, 0, 40, 80, $black, $font, "User: " . $userLabel);
         imagettftext($image, 10, 0, 40, 105, $black, $font, "Periode: " . $start->format('d/m/Y') . " - " . $end->format('d/m/Y'));
         imageline($image, 30, 130, $width - 30, 130, $black);
 
@@ -1306,7 +1479,8 @@ class TelegramService
         imagettftext($image, 12, 0, 40, $y, $green, $font, "PEMASUKAN");
         $y += 30;
         foreach ($incomeList as $t) {
-            imagettftext($image, 10, 0, 50, $y, $black, $font, "- " . $t->category->name);
+            $userBy = $user->canSeeAllTransactions() ? " [" . ($t->telegramUser->first_name ?: 'U') . "]" : "";
+            imagettftext($image, 10, 0, 50, $y, $black, $font, "- " . $t->category->name . $userBy);
             imagettftext($image, 10, 0, $width - 150, $y, $black, $font, number_format($t->amount, 0));
             $y += 25;
         }
@@ -1321,7 +1495,8 @@ class TelegramService
         imagettftext($image, 12, 0, 40, $y, $red, $font, "PENGELUARAN");
         $y += 30;
         foreach ($expenseList as $t) {
-            imagettftext($image, 10, 0, 50, $y, $black, $font, "- " . $t->category->name);
+            $userBy = $user->canSeeAllTransactions() ? " [" . ($t->telegramUser->first_name ?: 'U') . "]" : "";
+            imagettftext($image, 10, 0, 50, $y, $black, $font, "- " . $t->category->name . $userBy);
             imagettftext($image, 10, 0, $width - 150, $y, $black, $font, number_format($t->amount, 0));
             $y += 25;
         }
@@ -1336,7 +1511,7 @@ class TelegramService
         imagettftext($image, 15, 0, $width - 170, $y + 10, $netColor, $font, ($net >= 0 ? "+" : "-") . " Rp " . number_format(abs($net), 0));
 
         // Footer
-        imagettftext($image, 9, 0, $width / 2 - 80, $height - 30, $black, $font, "Generated Financial Tracker Bot By IC");
+        // imagettftext($image, 9, 0, $width / 2 - 80, $height - 30, $black, $font, "Generated Financial Tracker Bot By IC");
 
         $fileName = 'reports/struk_' . time() . '.png';
         if (!Storage::disk('public')->exists('reports')) {
@@ -1350,5 +1525,283 @@ class TelegramService
         imagedestroy($image);
 
         $this->sendPhoto($chatId, $fileName, "🖼️ <b>Struk Laporan Keuangan</b>\nPeriode: {$start->format('d/m/Y')} - {$end->format('d/m/Y')}");
+    }
+
+    protected function sendUnauthorizedMessage(int $chatId): void
+    {
+        $text = "🚫 <b>AKSES DITOLAK</b>\n\n";
+        $text .= "Maaf, akun Anda belum disetujui untuk menggunakan bot ini.\n";
+        $text .= "Silakan hubungi administrator Ichsan untuk mendapatkan izin akses.\n\n";
+        $text .= "ID Anda: <code>{$chatId}</code>";
+        
+        $this->sendMessage($chatId, $text);
+    }
+
+    protected function manageUsers(int $chatId, TelegramUser $admin): void
+    {
+        if (!$admin->isSuperAdmin()) {
+            $this->sendMessage($chatId, "⚠️ Hanya Super Admin yang dapat mengelola user.");
+            return;
+        }
+
+        $users = TelegramUser::where('id', '!=', $admin->id)->orderBy('is_approved', 'asc')->get();
+        
+        if ($users->isEmpty()) {
+            $this->sendMessage($chatId, "ℹ️ Belum ada user lain di database.");
+            return;
+        }
+
+        $text = "👥 <b>Manajemen User</b>\n\n";
+        $text .= "Klik nama user untuk mengelola:\n";
+
+        $keyboard = [];
+        foreach ($users as $user) {
+            $status = "⏳";
+            if ($user->is_approved) {
+                $status = $user->is_active ? "✅" : "🚫";
+            }
+            
+            $roleLabel = $user->role === 'admin' ? " [ADMIN]" : "";
+            $name = $user->full_name ?: ($user->username ?: 'User #'.$user->telegram_id);
+            
+            $text .= "{$status} {$name}{$roleLabel}\n";
+            
+            $keyboard[] = [['text' => "⚙️ Kelola {$name}", 'callback_data' => "user_manage_view_{$user->id}"]];
+        }
+
+        $keyboard[] = [['text' => '◀️ Kembali', 'callback_data' => 'manage_menu']];
+
+        $this->sendMessage($chatId, $text, ['inline_keyboard' => $keyboard]);
+    }
+
+    protected function handleUserAction(int $chatId, TelegramUser $admin, string $action, int $targetUserId): void
+    {
+        if (!$admin->isSuperAdmin()) {
+            $this->sendMessage($chatId, "⚠️ Hanya Super Admin yang dapat mengelola user.");
+            return;
+        }
+
+        $targetUser = TelegramUser::find($targetUserId);
+        if (!$targetUser) {
+            $this->sendMessage($chatId, "❌ User tidak ditemukan.");
+            return;
+        }
+
+        switch ($action) {
+            case 'manage_view':
+                $this->showUserDetailMenu($chatId, $targetUser);
+                break;
+            case 'approve':
+                $targetUser->update(['is_approved' => true]);
+                $this->sendMessage($chatId, "✅ User <b>{$targetUser->full_name}</b> telah disetujui.");
+                $this->sendMessage($targetUser->telegram_id, "🎉 Selamat! Akun Anda telah disetujui oleh Admin. Silakan ketik /start untuk memulai.");
+                $this->manageUsers($chatId, $admin);
+                break;
+            case 'reject':
+                $name = $targetUser->full_name;
+                $targetUser->delete();
+                $this->sendMessage($chatId, "🗑️ User <b>{$name}</b> telah dihapus dari sistem.");
+                $this->manageUsers($chatId, $admin);
+                break;
+            case 'make_admin':
+                $targetUser->update(['role' => 'admin']);
+                $this->sendMessage($chatId, "⭐ <b>{$targetUser->full_name}</b> sekarang adalah ADMIN.");
+                $this->manageUsers($chatId, $admin);
+                break;
+            case 'make_user':
+                $targetUser->update(['role' => 'user']);
+                $this->sendMessage($chatId, "👤 <b>{$targetUser->full_name}</b> sekarang adalah USER biasa.");
+                $this->manageUsers($chatId, $admin);
+                break;
+            case 'grant_full':
+                $targetUser->update(['has_full_access' => true]);
+                $this->sendMessage($chatId, "🔓 <b>{$targetUser->full_name}</b> sekarang memiliki FULL ACCESS ke seluruh data.");
+                $this->sendMessage($targetUser->telegram_id, "🔓 Admin telah memberikan Anda FULL ACCESS untuk melihat seluruh data transaksi.");
+                $this->manageUsers($chatId, $admin);
+                break;
+            case 'revoke_full':
+                $targetUser->update(['has_full_access' => false]);
+                $this->sendMessage($chatId, "🔒 Akses penuh <b>{$targetUser->full_name}</b> telah dicabut.");
+                $this->sendMessage($targetUser->telegram_id, "🔒 Admin telah mencabut akses penuh Anda. Sekarang Anda hanya bisa melihat data pribadi Anda.");
+                $this->manageUsers($chatId, $admin);
+                break;
+            case 'activate':
+                $targetUser->update(['is_active' => true]);
+                $this->sendMessage($chatId, "✅ Akun <b>{$targetUser->full_name}</b> telah DIAKTIFKAN.");
+                $this->sendMessage($targetUser->telegram_id, "🔓 Akun Anda telah diaktifkan kembali oleh Admin.");
+                $this->manageUsers($chatId, $admin);
+                break;
+            case 'deactivate':
+                $targetUser->update(['is_active' => false]);
+                $this->sendMessage($chatId, "🚫 Akun <b>{$targetUser->full_name}</b> telah DINONAKTIFKAN.");
+                $this->sendMessage($targetUser->telegram_id, "🔒 Akun Anda telah dinonaktifkan oleh Admin.");
+                $this->manageUsers($chatId, $admin);
+                break;
+            case 'perm_del':
+                $name = $targetUser->full_name;
+                $targetUser->delete();
+                $this->sendMessage($chatId, "🗑️ User <b>{$name}</b> telah dihapus secara permanen.");
+                $this->manageUsers($chatId, $admin);
+                break;
+        }
+    }
+
+    protected function showUserDetailMenu(int $chatId, TelegramUser $targetUser): void
+    {
+        $statusText = "⏳ Menunggu Persetujuan";
+        if ($targetUser->is_approved) {
+            $statusText = $targetUser->is_active ? "✅ Aktif" : "🚫 Nonaktif";
+        }
+
+        $text = "👤 <b>Detail User</b>\n\n";
+        $text .= "Nama: {$targetUser->full_name}\n";
+        $text .= "Username: @{$targetUser->username}\n";
+        $text .= "ID Telegram: <code>{$targetUser->telegram_id}</code>\n";
+        $text .= "Role: " . strtoupper($targetUser->role) . "\n";
+        $text .= "Akses Data: " . ($targetUser->has_full_access ? "🌐 Seluruh Transaksi" : "👤 Data Pribadi") . "\n";
+        $text .= "Status: {$statusText}\n";
+
+        $keyboard = [];
+        
+        if (!$targetUser->is_approved) {
+            $keyboard[] = [
+                ['text' => '✅ Approve User', 'callback_data' => "user_approve_{$targetUser->id}"],
+                ['text' => '❌ Reject', 'callback_data' => "user_reject_{$targetUser->id}"]
+            ];
+        } else {
+            // Role Management
+            if ($targetUser->role === 'user') {
+                $keyboard[] = [['text' => '⭐ Jadikan Admin', 'callback_data' => "user_make_admin_{$targetUser->id}"]];
+            } else {
+                $keyboard[] = [['text' => '👤 Jadikan User Biasa', 'callback_data' => "user_make_user_{$targetUser->id}"]];
+            }
+
+            // Access Management
+            if (!$targetUser->isSuperAdmin()) {
+                if ($targetUser->has_full_access) {
+                    $keyboard[] = [['text' => '🔒 Cabut Akses Penuh', 'callback_data' => "user_revoke_full_{$targetUser->id}"]];
+                } else {
+                    $keyboard[] = [['text' => '🔓 Berikan Akses Penuh', 'callback_data' => "user_grant_full_{$targetUser->id}"]];
+                }
+            }
+
+            // Status Management
+            if ($targetUser->is_active) {
+                $keyboard[] = [['text' => '� Nonaktifkan User', 'callback_data' => "user_deactivate_{$targetUser->id}"]];
+            } else {
+                $keyboard[] = [['text' => '🔓 Aktifkan Kembali', 'callback_data' => "user_activate_{$targetUser->id}"]];
+            }
+
+            $keyboard[] = [['text' => '🗑️ Hapus Permanen', 'callback_data' => "user_perm_del_{$targetUser->id}"]];
+        }
+
+        $keyboard[] = [['text' => '◀️ Kembali ke List', 'callback_data' => 'manage_users']];
+
+        $this->sendMessage($chatId, $text, ['inline_keyboard' => $keyboard]);
+    }
+
+    // --- CATEGORY MANAGEMENT ---
+
+    protected function showCategoryMenu(int $chatId, TelegramUser $user): void
+    {
+        $text = "📂 <b>Manajemen Kategori</b>\n\n";
+        $text .= "Pilih jenis kategori yang ingin dikelola:";
+
+        $keyboard = [
+            [['text' => '📥 Kategori Pemasukan', 'callback_data' => 'cat_list_income']],
+            [['text' => '📤 Kategori Pengeluaran', 'callback_data' => 'cat_list_expense']],
+            [['text' => '◀️ Kembali ke Kelola', 'callback_data' => 'manage_menu']]
+        ];
+
+        $this->sendMessage($chatId, $text, ['inline_keyboard' => $keyboard]);
+    }
+
+    protected function listCategoriesByType(int $chatId, TelegramUser $user, string $type): void
+    {
+        $typeLabel = $type === 'income' ? 'Pemasukan' : 'Pengeluaran';
+        $categories = Category::where('type', $type)
+            ->where(function($q) use ($user) {
+                $q->whereNull('telegram_user_id')->orWhere('telegram_user_id', $user->id);
+            })->get();
+
+        $text = "📋 <b>Daftar Kategori {$typeLabel}</b>\n\n";
+        
+        $keyboard = [];
+        foreach ($categories as $cat) {
+            $isGlobal = is_null($cat->telegram_user_id);
+            $ownerLabel = $isGlobal ? " (Bawaan)" : "";
+            $text .= "{$cat->icon} {$cat->name}{$ownerLabel}\n";
+            
+            // Hanya user yang buat yang bisa hapus, atau superadmin bisa hapus apa saja?
+            // Untuk saat ini: user hanya bisa hapus miliknya sendiri.
+            if (!$isGlobal) {
+                $keyboard[] = [['text' => "🗑️ Hapus {$cat->icon} {$cat->name}", 'callback_data' => "cat_delete_{$cat->id}"]];
+            }
+        }
+
+        $keyboard[] = [['text' => "➕ Tambah Kategori {$typeLabel}", 'callback_data' => "cat_add_{$type}"]];
+        $keyboard[] = [['text' => '◀️ Kembali', 'callback_data' => 'manage_cat']];
+
+        $this->sendMessage($chatId, $text, ['inline_keyboard' => $keyboard]);
+    }
+
+    protected function startAddCategoryFlow(int $chatId, TelegramUser $user, string $type): void
+    {
+        $user->update(['state' => [
+            'action' => 'add_category',
+            'type' => $type,
+            'step' => 1
+        ]]);
+
+        $typeLabel = $type === 'income' ? '📥 PEMASUKAN' : '📤 PENGELUARAN';
+        $this->sendMessage($chatId, "✨ <b>TAMBAH KATEGORI {$typeLabel}</b>\n\nSilakan ketik **NAMA** kategori baru:");
+    }
+
+    protected function processAddCategory(int $chatId, TelegramUser $user, string $input, array $state): void
+    {
+        $step = $state['step'] ?? 1;
+
+        if ($step == 1) {
+            $user->update(['state' => array_merge($state, [
+                'step' => 2,
+                'name' => $input
+            ])]);
+            $this->sendMessage($chatId, "Sip! Nama kategori: <b>{$input}</b>.\n\nSekarang kirimkan 1 **ICON/EMOJI** untuk kategori ini:");
+        } elseif ($step == 2) {
+            // Kita anggap input adalah icon/emoji
+            Category::create([
+                'telegram_user_id' => $user->id,
+                'name' => $state['name'],
+                'type' => $state['type'],
+                'icon' => $input
+            ]);
+
+            $user->update(['state' => null]);
+            $this->sendMessage($chatId, "✅ Kategori <b>{$state['name']}</b> berhasil ditambahkan!", [
+                'inline_keyboard' => [[['text' => '📂 Kembali ke Kategori', 'callback_data' => 'cat_list_' . $state['type']]]]
+            ]);
+        }
+    }
+
+    protected function deleteCategory(int $chatId, TelegramUser $user, int $categoryId): void
+    {
+        $category = Category::find($categoryId);
+        if (!$category) {
+            $this->sendMessage($chatId, "⚠️ Kategori tidak ditemukan.");
+            return;
+        }
+
+        if ($category->telegram_user_id !== $user->id && !$user->isSuperAdmin()) {
+            $this->sendMessage($chatId, "🚫 Anda tidak memiliki akses untuk menghapus kategori ini.");
+            return;
+        }
+
+        $name = $category->name;
+        $type = $category->type;
+        $category->delete();
+
+        $this->sendMessage($chatId, "🗑️ Kategori <b>{$name}</b> berhasil dihapus.", [
+            'inline_keyboard' => [[['text' => '◀️ Kembali', 'callback_data' => 'cat_list_' . $type ]]]
+        ]);
     }
 }
